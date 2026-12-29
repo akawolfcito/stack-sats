@@ -22,6 +22,7 @@ at rest with AES-256-GCM and unlocked with a 6-digit PIN.
 > Independently developed by DenLabs. Not affiliated with Hiro or the Stacks Foundation.
 > Review the source code before storing significant funds.
 
+- Chrome Web Store: https://chromewebstore.google.com/detail/denvault/npojbdkhjpgfkfjeagfcfhjchcnpkfek
 - Project site: https://akawolfcito.github.io/stack-sats/
 - Privacy policy: https://akawolfcito.github.io/stack-sats/privacy.html
 - Support: https://akawolfcito.github.io/stack-sats/support.html
@@ -30,11 +31,11 @@ at rest with AES-256-GCM and unlocked with a 6-digit PIN.
 
 | | |
 |---|---|
-| Extension version | 1.1.3 (`denvault-extension/public/manifest.json`) |
-| Distribution | **Not yet listed on the Chrome Web Store.** Install by loading the built `dist/` unpacked. |
+| Extension version | 1.1.4 (`denvault-extension/public/manifest.json`) |
+| Distribution | Published on the [Chrome Web Store](https://chromewebstore.google.com/detail/denvault/npojbdkhjpgfkfjeagfcfhjchcnpkfek). It can also be built from source and loaded unpacked. |
 | Networks | Mainnet (default) and Testnet |
-| Unit tests | 1144 tests across 60 files, all passing |
-| E2E tests | 14 Playwright specs, 3 projects (popup, extension, side panel) |
+| Unit tests | 1298 tests across 85 files, all passing |
+| E2E tests | 23 Playwright spec files, 3 projects (popup, extension, side panel) |
 | Public site | GitHub Pages, served from `main:/docs` |
 
 The wallet is functional on Stacks mainnet and is under active development. It has not been
@@ -50,7 +51,7 @@ through an external security audit.
 - Popup mode and Chrome side panel mode
 
 ### Assets
-- STX balance, with fiat price display
+- STX and Bitcoin balances
 - Send STX
 - Send Bitcoin, including from Taproot addresses
 - SIP-010 fungible tokens: discover, add custom tokens, manage the list, and send
@@ -73,13 +74,14 @@ following @stacks/connect v8 and WBIP conventions. Implemented methods:
 | Method | Description | User approval |
 |--------|-------------|---------------|
 | `getAddresses` / `stx_getAddresses` | Return wallet addresses plus network info | Yes, first time per origin |
-| `stx_getAccounts` | Return connected accounts | Yes, first time per origin |
 | `stx_signMessage` | Sign a message | Yes, every time |
 | `stx_callContract` | Call a Clarity contract | Yes, every time |
 | `stx_transferStx` | Transfer STX | Yes, every time |
+| `stx_signStructuredMessage` | Sign SIP-018 structured data | Yes, every time |
+| `stx_deployContract` | Deploy a Clarity contract | Yes, every time |
 
-Any method outside this list is rejected. Approvals are scoped per origin and are cleared
-when the network changes.
+`window.StacksWallet` rejects any method outside this list. Approvals are scoped per origin
+and are cleared when the network changes.
 
 ## Repository layout
 
@@ -122,7 +124,11 @@ Unlock        → PIN → PBKDF2 → AES-256-GCM decrypt → mnemonic held in me
 Sign          → derive private key on demand → sign → wipe the key from memory
 ```
 
-## Getting started
+## Install
+
+Get DenVault from the [Chrome Web Store](https://chromewebstore.google.com/detail/denvault/npojbdkhjpgfkfjeagfcfhjchcnpkfek).
+
+## Build from source
 
 Requires Node 22+ and pnpm.
 
@@ -161,12 +167,15 @@ pnpm ui:shots / ui:verify # Golden screenshot matrix and comparison
 
 ## Configuration
 
-The extension needs **no environment variables** to run against Mainnet or Testnet. It talks
-to the public Hiro APIs, which are the only hosts it is permitted to reach:
+The extension needs **no environment variables** to run against Mainnet or Testnet. It declares
+host permissions for the public Hiro APIs only:
 
 ```json
 "host_permissions": ["https://api.hiro.so/*", "https://api.testnet.hiro.so/*"]
 ```
+
+Bitcoin balances, UTXOs and fee estimates come from `blockstream.info`, falling back to
+`mempool.space`. Those are CORS requests, so they need no host permission.
 
 | Network | Chain ID | API | Selectable in UI |
 |---------|----------|-----|------------------|
@@ -188,14 +197,14 @@ to Testnet.
 | Auto-lock | Session expires after 5 minutes of inactivity |
 | Memory | Private keys wiped immediately after signing |
 | CSP | `script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` |
-| Network reach | Restricted to the two Hiro hosts above |
+| Network reach | Host permissions limited to the two Hiro hosts above. Bitcoin data comes from `blockstream.info` and `mempool.space` |
 | dApp permissions | Per-origin approval, revoked on network change; unknown RPC methods rejected |
 
 ### Assumptions and limitations
 
 - Security rests on the PIN. A weak PIN plus local disk access weakens the encrypted vault.
-- The wallet trusts the Hiro API for balances, token metadata and history. It does not run
-  its own node and does not independently verify that data.
+- The wallet trusts the Hiro API for Stacks data, and `blockstream.info` or `mempool.space`
+  for Bitcoin data. It does not run its own node and does not independently verify either.
 - No hardware wallet support.
 - No external security audit has been performed.
 - Content scripts run on `https://*/*` only, not on `http://`.

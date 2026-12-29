@@ -17,7 +17,6 @@ The `/src` folder houses all the scripts used in the extension popup.
 - AES-256-GCM encryption with PBKDF2 (600k iterations)
 - Supports @stacks/connect v8 RPC methods
 - Network switching (mainnet, testnet)
-- Fiat price display (CoinGecko)
 - QR code receive flow
 
 ## Build & Load Extension
@@ -36,7 +35,7 @@ Then load in Chrome:
 
 ```bash
 pnpm dev          # Dev server with hot-reload
-pnpm test         # Unit tests (vitest, 1144 tests)
+pnpm test         # Unit tests (vitest, 1298 tests)
 pnpm test:e2e     # E2E tests (Playwright)
 pnpm type-check   # TypeScript checking
 pnpm lint         # ESLint with auto-fix
